@@ -1,0 +1,55 @@
+%
+% lltgetpos.sty
+%
+%! 外から読まれるので多少仰々しくなってます
+%% Avoid multiple loading.
+\csname\if11lltgetposLoaded\fi\endcsname
+\edef\x{%
+\catcode32=\the\catcode32%
+\catcode45=\the\catcode45%
+\catcode46=\the\catcode46%
+\catcode64=\the\catcode64%
+\catcode91=\the\catcode91%
+\catcode93=\the\catcode93%
+\endlinechar=\the\endlinechar
+\relax}
+\catcode32=10 %< >
+\catcode45=12 %<->
+\catcode46=12 %<.>
+\catcode64=11 %<@>
+\catcode91=12 %<[>
+\catcode93=12 %<]>
+\endlinechar=13 %
+%! あまり恩恵がないので \endlinechar=-1 はなし
+\edef\lltgp@at@end{\x
+  \noexpand\let\noexpand\lltgp@at@end\relax}
+\def\lltgetposLoaded{\endinput}
+
+
+\def\lltgpVersion{20260000.0}
+%% Execute \ProvidesPackage if LaTeX is used.
+\begingroup\expandafter\expandafter\expandafter\endgroup
+\expandafter\ifx\csname RequirePackage\endcsname\relax\else
+  \NeedsTeXFormat{LaTeX2e}
+  \makeatletter
+  \def\lltgp@@temp#1#2#3#4#5#6#7#8#9\@nil{%
+    \edef\lltgp@@do{\noexpand\ProvidesPackage
+      {lltgetpos}[#1#2#3#4-#5#6-#7#8]%
+    }\llltgp@@do\let\lltgp@@do\undefined\let\lltgp@@temp\undefined
+  }
+  \expandafter\lltgp@@temp\lltgpVersion\@nil
+  \DeclareOption*{}
+  \ProcessOptions\relax
+\fi
+
+
+\newdimen\lltgplastxpos \newdimen\lltgplastypos
+\newluafunction\lltgp@savepos@lf
+\directlua{
+  dofile(assert(kpse.find_file('lltgetpos.lua', 'tex'), "File `lltgetpos.lua' not found"))
+  local t = lua.get_functions_table(); t[\the\lltgp@savepos@lf] = lltgetpos.savepos
+}
+\protected\def\lltgpsavepos{\luafunction\lltgp@savepos@lf}
+
+\lltgp@at@end
+\endinput
