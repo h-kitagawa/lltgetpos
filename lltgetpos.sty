@@ -43,7 +43,7 @@
 \fi
 
 
-\newdimen\lltgplastxpos \newdimen\lltgplastypos
+\newcount\lltgplastxpos \newcount\lltgplastypos
 \newluafunction\lltgp@savepos@lf
 \directlua{
   dofile(assert(kpse.find_file('lltgetpos.lua', 'tex'), "File `lltgetpos.lua' not found"))

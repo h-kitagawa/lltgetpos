@@ -1,48 +1,54 @@
 local ltb = luatexbase
 lltgetpos = {}; local lltgetpos = lltgetpos
+require 'lualibs'
 
 local uid_table = {}
 if ltb.define_callback_rule then
     ltb.define_callback_rule('pre_shipout_filter', 'lltgetpos.main', 'after', 'ltj.direction')
 end
 
-local getpos, getmatrix = pdf.getpos, pdf.getmatrix
-local fastcopy = table.fastcopy
-local stack = {}
+-- stack
+-- stack[level] = { lltgp_x, lltgp_y, pdf.getxpos, pdf.getypos, sx, rx, ry, sy }
+local init_stack, push_stack, pop_stack, update_matrix
+do
+local getpos, getmatrix, fastcopy = pdf.getpos, pdf.getmatrix, table.fastcopy
+local stack, cur_stack = {}, nil
 local stack_level
-local function init_stack()
-    local h, v = getpos(); stack_level = 1;  stack[1] = { h, v, h, v, 1, 0, 0, 1 }
+init_stack = function()
+   local h, v = getpos(); stack_level = 1;  cur_stack = { h, v, h, v, 1, 0, 0, 1 }
+   stack[1] = cur_stack
 end
 local function calc_pos()
    local pdfpos_h, pdfpos_v = getpos()
-   local cur_stack = stack[stack_level]
    local diff_h, diff_v = pdfpos_h - cur_stack[3], pdfpos_v - cur_stack[4]
    local new_h = diff_h * cur_stack[5] + diff_v * cur_stack[6] + cur_stack[1]
    local new_v = diff_h * cur_stack[7] + diff_v * cur_stack[8] + cur_stack[2]
    return new_h, new_v, pdfpos_h, pdfpos_v
 end
 local function update_cur_stack()
-   local cur_stack = stack[stack_level]
    cur_stack[1], cur_stack[2], cur_stack[3], cur_stack[4] = calc_pos()
 end
-local setdimen = tex.setdimen
-function lltgetpos.savepos()
-    local new_h, new_v = calc_pos()
-    setdimen('lltgplastxpos', new_h); setdimen('lltgplastypos', new_v)
-end
 
-local function push_stack()
-    stack[stack_level+1] = fastcopy(stack[stack_level])
-    stack_level = stack_level + 1; update_cur_stack()
+push_stack = function()
+   cur_stack = fastcopy(cur_stack); stack_level = stack_level + 1
+   stack[stack_level] = cur_stack; update_cur_stack()
 end
-local function pop_stack()
-    stack_level = stack_level - 1
+pop_stack = function()
+    stack_level = stack_level - 1; cur_stack = stack[stack_level]
 end
-local function update_matrix(n)
-    update_cur_stack(); local cur_stack = stack[stack_level]
+update_matrix = function()
+    update_cur_stack()
     cur_stack[5], cur_stack[6], cur_stack[7], cur_stack[8] = getmatrix()
 end
 
+local setcount = tex.setcount
+function lltgetpos.savepos()
+    local new_h, new_v = calc_pos()
+    setcount('lltgplastxpos', new_h); setcount('lltgplastypos', new_v)
+end
+end
+
+-- late_lua node injection
 do
 local node_new = node.new
 local traverse = node.traverse
@@ -64,7 +70,7 @@ inject_latelua = function(head)
         elseif (id==id_whatsit) then
             local f = il_functions[subtype]
             if f then 
-                local nn = node_new(id_whatsit, sid_latelua); nn.data = f;
+                local nn = node_new(id_whatsit, sid_latelua); nn.data = f
                 insert_after(head, n, nn)
             end
         end
