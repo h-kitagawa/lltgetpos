@@ -10,19 +10,21 @@ end
 -- stack
 -- stack[level] = { lltgp_x, lltgp_y, pdf.getxpos, pdf.getypos, sx, rx, ry, sy }
 local init_stack, push_stack, pop_stack, update_matrix
+local calc_pos
 do
 local getpos, getmatrix, fastcopy = pdf.getpos, pdf.getmatrix, table.fastcopy
 local stack, cur_stack = {}, nil
 local stack_level
+local round = tex.round
 init_stack = function()
    local h, v = getpos(); stack_level = 1;  cur_stack = { h, v, h, v, 1, 0, 0, 1 }
    stack[1] = cur_stack
 end
-local function calc_pos()
+calc_pos = function()
    local pdfpos_h, pdfpos_v = getpos()
    local diff_h, diff_v = pdfpos_h - cur_stack[3], pdfpos_v - cur_stack[4]
-   local new_h = diff_h * cur_stack[5] + diff_v * cur_stack[6] + cur_stack[1]
-   local new_v = diff_h * cur_stack[7] + diff_v * cur_stack[8] + cur_stack[2]
+   local new_h = round(diff_h * cur_stack[5] + diff_v * cur_stack[6]) + cur_stack[1]
+   local new_v = round(diff_h * cur_stack[7] + diff_v * cur_stack[8]) + cur_stack[2]
    return new_h, new_v, pdfpos_h, pdfpos_v
 end
 local function update_cur_stack()
@@ -39,12 +41,6 @@ end
 update_matrix = function()
     update_cur_stack()
     cur_stack[5], cur_stack[6], cur_stack[7], cur_stack[8] = getmatrix()
-end
-
-local setcount = tex.setcount
-function lltgetpos.savepos()
-    local new_h, new_v = calc_pos()
-    setcount('lltgplastxpos', new_h); setcount('lltgplastypos', new_v)
 end
 end
 
@@ -87,7 +83,16 @@ ltb.add_to_callback('pre_shipout_filter',
      end
   end,
   'lltgetpos.main', 10000)
+
+local setcount = tex.setcount
+local function savepos_lua()
+    local new_h, new_v = calc_pos()
+    setcount('lltgplastxpos', new_h); setcount('lltgplastypos', new_v)
+end
+function lltgetpos.savepos()
+    local nn = node_new(id_whatsit, sid_latelua); nn.data = savepos_lua
+    node.write(nn)
 end
 
-
+end
 

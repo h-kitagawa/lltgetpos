@@ -29,13 +29,15 @@
 \def\lltgpVersion{20260000.0}
 %% Execute \ProvidesPackage if LaTeX is used.
 \begingroup\expandafter\expandafter\expandafter\endgroup
-\expandafter\ifx\csname RequirePackage\endcsname\relax\else
+\expandafter\ifx\csname RequirePackage\endcsname\relax
+  \input luatexbase.sty
+\else
   \NeedsTeXFormat{LaTeX2e}
   \makeatletter
   \def\lltgp@@temp#1#2#3#4#5#6#7#8#9\@nil{%
     \edef\lltgp@@do{\noexpand\ProvidesPackage
       {lltgetpos}[#1#2#3#4-#5#6-#7#8]%
-    }\llltgp@@do\let\lltgp@@do\undefined\let\lltgp@@temp\undefined
+    }\lltgp@@do\let\lltgp@@do\undefined\let\lltgp@@temp\undefined
   }
   \expandafter\lltgp@@temp\lltgpVersion\@nil
   \DeclareOption*{}
