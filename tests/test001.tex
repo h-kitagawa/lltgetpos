@@ -1,8 +1,8 @@
 \makeatletter
 \def\input@path{{../}}
 \makeatother
-\documentclass{article}
-\usepackage{luatexja,xcolor,atbegshi}
+\documentclass{ltjarticle}
+\usepackage{xcolor}
 \usepackage{lltgetpos,luatex85}
 
 \makeatletter
@@ -11,49 +11,48 @@
 \protected\def\TEST{%
   \savepos\lltgpsavepos
   \write\lltgptmp{%
-    \noexpand\PUTR{\the\lastxpos}{\the\lastypos}%
-    \noexpand\PUTB{\the\lltgplastxpos}{\the\lltgplastypos}%
+    \noexpand\PUTR{\strip@pt\dimexpr\lastxpos sp}{\strip@pt\dimexpr\lastypos sp}%
+    \noexpand\PUTB{\strip@pt\dimexpr\lltgplastxpos sp}{\strip@pt\dimexpr\lltgplastypos sp}%
   }%
 }
 
+\definecolor{lltgp}{cmyk}{0.95,0.40,0,0}
+\definecolor{pdf}{cmyk}{0,0.85,0.95,0}
 \newtoks\mytoksa
-\def\myput#1#2#3{\put(#1,#2){\makebox(0,0){\textcolor{#3}{{\unitlength1mm%
+\def\myput#1#2#3#4{\put(#1,#2){\makebox(0,0){{\color{#3}{\unitlength1mm%
       \put(-3,0){\line(1,0){6}}\put(0,-3){\line(0,1){6}}%
-      \put(0,0){\makebox(0,0)[lt]{\tiny \the\lltgpcnt}}%
+      \put(0,0){\makebox(0,0)[#4]{\tiny \the\lltgpcnt}}%
     }%
     \immediate\write0{#3 \the\lltgpcnt. (#1, #2)}%
   }}}}
-\def\PUTR#1#2{\mytoksa\expandafter{\the\mytoksa\global\advance\lltgpcnt1\relax\myput{#1}{#2}{red}}}
-\def\PUTB#1#2{\mytoksa\expandafter{\the\mytoksa\myput{#1}{#2}{blue}}}
+\def\PUTR#1#2{\mytoksa\expandafter{\the\mytoksa\advance\lltgpcnt1\relax\myput{#1}{#2}{pdf}{lt}}}
+\def\PUTB#1#2{\mytoksa\expandafter{\the\mytoksa\myput{#1}{#2}{lltgp}{lb}}}
+
 \linethickness{0.1mm}
-\InputIfFileExists{\jobname.txt}{}{}
+\InputIfFileExists{\jobname.out}{}{}
 \oddsidemargin0mm
 \begin{document}
-\AtBeginShipout{%
-\AtBeginShipoutUpperLeftForeground{%
-  \setlength{\unitlength}{1sp}%
-  \put(1in,-\pageheight){\the\mytoksa}%
-}}
+\AddToHook{shipout/background}{
+  \setlength{\unitlength}{1pt}%
+  \put(0,-\pageheight){\the\mytoksa}%
+}
 
-\immediate\openout\lltgptmp=\jobname.txt
+\immediate\openout\lltgptmp=\jobname.out
 
-\noindent \TEST あ\TEST\par
+\noindent \TEST GH\TEST\par
 \vspace*{20pt}
 \noindent\TEST
 
 
-ああああああ\TEST
+\noindent\TEST ghghghghghg\TEST
 \pdfsave
-\pdfsetmatrix{1.2 0.5 0.25 -1}
-漢字漢字\TEST 漢字漢字
+\pdfsetmatrix{1 0.2 1 1}%
+ABCDEFGH\TEST IJKL%
+\hbox{\tate \TEST あいう\hbox{\dtou か\TEST き\hbox{\yoko けこ\TEST さ}く}えお}%
+\pdfsetmatrix{1.5 -0.7 0.3 -1.6}
+\TEST MN\TEST OP
 \pdfrestore
-\TEST
-おおおお
-\hbox{\yoko \TEST あいうえお\TEST\hbox{\tate \TEST uuuuuuuu\TEST あいう
-   \hbox{\yoko \TEST ああああああ\TEST}%
-   \hbox{\dtou \TEST fffffff\TEST}%
-   えお\TEST}}
-%\hbox{\yoko \TEST MMMM1\TEST \hbox{\tate \TEST MMMM2\TEST \hbox{\yoko \TEST MMMM3\TEST }MMMM4\TEST
-%  \hbox{\utod \TEST MMMM5\TEST}}}
-  
+\TEST HHHHH\TEST
+\typeout{\the\hoffset, \the\oddsidemargin, \the\pdfhorigin, \the\pageheight}
+
 \end{document}
