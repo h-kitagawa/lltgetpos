@@ -51,7 +51,7 @@
   dofile(assert(kpse.find_file('lltgetpos.lua', 'tex'), "File `lltgetpos.lua' not found"))
   local t = lua.get_functions_table(); t[\the\lltgp@savepos@lf] = lltgetpos.savepos
 }
-\protected\def\lltgpsavepos{\luafunction\lltgp@savepos@lf}
+\protected\def\lltgpsavepos{\relax\luafunction\lltgp@savepos@lf}
 
 \lltgp@at@end
 \endinput
