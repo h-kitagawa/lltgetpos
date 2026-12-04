@@ -51,6 +51,7 @@ pop_stack = function()
 end
 update_matrix = function()
    update_cur_stack(); cur_stack[5], cur_stack[6], cur_stack[7], cur_stack[8] = getmatrix()
+   print(getmatrix())
 end
 end
 
@@ -60,8 +61,8 @@ update_matrix_from_arg = function(arg)
    update_cur_stack();
    local a, b, c, d = cur_stack[5], cur_stack[6], cur_stack[7], cur_stack[8]
    local e, f, g, h = arg[1], arg[2], arg[3], arg[4]
-   a, b, c, d = a*e+b*g, a*f+b*h, c*e+d*g, c*f+d*h
-   cur_stack[5], cur_stack[6], cur_stack[7], cur_stack[8] = e, f, g, h -- a, b, c, d
+   a, b, c, d = e*a+f*c, e*b+f*d, g*a+h*c, g*b+h*d
+   cur_stack[5], cur_stack[6], cur_stack[7], cur_stack[8] = a, b, c, d
 end
 
 -- late_lua node injection
@@ -133,6 +134,31 @@ do
       end
       append_node(sid_latelua, function() update_matrix_from_arg(tx) end)
       append_node(sid_special, 'pdf:literal ' .. arg .. ' 0 0 cm')
+  end
+end
+
+
+-- xdvipsk
+do
+   local scan_string = token.scan_string 
+   local t = {}; lltgetpos.xdvipsk = t
+   t.save = function()
+      append_node(sid_latelua, push_stack)
+      append_node(sid_special, "ps: gsave currentpoint")
+   end
+   t.restore = function()
+      append_node(sid_latelua, pop_stack)
+      append_node(sid_special, "ps: currentpoint grestore moveto ")
+   end
+   local gmatch = string.gmatch
+   t.setmatrix = function()
+      local arg = scan_string()
+      local tx = {}; for n in gmatch(arg,"%S+") do tx[#tx+1]=tonumber(n) end
+      if (#tx~=4) and not (tx[1] and tx[2] and tx[3] and tx[4]) then
+         print('illigal argument "' .. arg .. '" to \\lltgpsetmatrix, ignored'); return
+      end
+      append_node(sid_latelua, function() update_matrix_from_arg(tx) end)
+      append_node(sid_special, 'ps: currentpoint currentpoint translate [ ' .. arg .. ' 0 0 ] matrix invertmatrix concat neg exch neg exch translate')
   end
 end
 

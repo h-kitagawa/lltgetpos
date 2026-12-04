@@ -1,1 +1,0 @@
-../lltgetpos.lua
