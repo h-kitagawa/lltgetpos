@@ -1,9 +1,6 @@
-\makeatletter
-\def\input@path{{../}}
-\makeatother
-\documentclass{ltjarticle}
+\documentclass[]{ltjarticle}
 \usepackage{xcolor}
-\usepackage{lltgetpos,luatex85}
+\usepackage{lltgetpos}
 
 \makeatletter
 \newcount\lltgpcnt
@@ -23,7 +20,6 @@
       \put(-3,0){\line(1,0){6}}\put(0,-3){\line(0,1){6}}%
       \put(0,0){\makebox(0,0)[#4]{\tiny \the\lltgpcnt}}%
     }%
-    \immediate\write0{#3 \the\lltgpcnt. (#1, #2)}%
   }}}}
 \def\PUTR#1#2{\mytoksa\expandafter{\the\mytoksa\advance\lltgpcnt1\relax\myput{#1}{#2}{pdf}{lt}}}
 \def\PUTB#1#2{\mytoksa\expandafter{\the\mytoksa\myput{#1}{#2}{lltgp}{lb}}}
@@ -40,19 +36,17 @@
 \immediate\openout\lltgptmp=\jobname.out
 
 \noindent \TEST GH\TEST\par
-\vspace*{20pt}
+\vspace*{10pt}
 \noindent\TEST
 
 
 \noindent\TEST ghghghghghg\TEST
-\pdfsave
-\pdfsetmatrix{1 0.2 1 1}%
+\lltgpsave
+\lltgpsetmatrix{1 0.2 1 1}%
 ABCDEFGH\TEST IJKL%
-\hbox{\tate \TEST あいう\hbox{\dtou か\TEST き\hbox{\yoko けこ\TEST さ}く}えお}%
-\pdfsetmatrix{1.5 -0.7 0.3 -1.6}
+%\hbox{\tate \TEST あいう\hbox{\dtou か\TEST き\hbox{\yoko けこ\TEST さ}く}えお}%
+\lltgpsetmatrix{1.5 -0.7 0.3 -1.6}
 \TEST MN\TEST OP
-\pdfrestore
+\lltgprestore
 \TEST HHHHH\TEST
-\typeout{\the\hoffset, \the\oddsidemargin, \the\pdfhorigin, \the\pageheight}
-
 \end{document}

@@ -40,10 +40,10 @@
     }\lltgp@@do\let\lltgp@@do\undefined\let\lltgp@@temp\undefined
   }
   \expandafter\lltgp@@temp\lltgpVersion\@nil
-  \DeclareOption*{}
+  \DeclareOption{dvipdfmx}{\directlua{lltgetpos = { driver="dvipdfmx" }}}
+  \DeclareOption{xdvips}{\directlua{lltgetpos = { driver="xdvips" }}}
   \ProcessOptions\relax
 \fi
-
 
 \newcount\lltgplastxpos \newcount\lltgplastypos
 \newluafunction\lltgp@savepos@lf
@@ -52,6 +52,28 @@
   local t = lua.get_functions_table(); t[\the\lltgp@savepos@lf] = lltgetpos.savepos
 }
 \protected\def\lltgpsavepos{\relax\luafunction\lltgp@savepos@lf}
+
+
+\ifnum\outputmode=0 %% DVI mode
+%  \errmessage{lltgpetpos package does not work with DVI mode}
+%  \endinput
+  \newluafunction\lltgp@save@lf
+  \newluafunction\lltgp@restore@lf
+  \newluafunction\lltgp@setmatrix@lf
+  \directlua{
+    local t, driver = lua.get_functions_table(), lltgetpos.driver
+    t[\the\lltgp@save@lf] = lltgetpos[driver].save
+    t[\the\lltgp@restore@lf] = lltgetpos[driver].restore
+    t[\the\lltgp@setmatrix@lf] = lltgetpos[driver].setmatrix
+  }
+  \protected\def\lltgpsave     {\relax\luafunction\lltgp@save@lf}
+  \protected\def\lltgprestore  {\relax\luafunction\lltgp@restore@lf}
+  \protected\def\lltgpsetmatrix{\relax\luafunction\lltgp@setmatrix@lf}
+\else %%%% PDF mode
+  \protected\def\lltgpsave     {\pdfextension save\relax}
+  \protected\def\lltgprestore  {\pdfextension restore\relax}
+  \protected\def\lltgpsetmatrix{\pdfextension setmatrix}
+\fi
 
 \lltgp@at@end
 \endinput
