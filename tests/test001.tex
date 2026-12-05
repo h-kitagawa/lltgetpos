@@ -1,5 +1,5 @@
-\RequirePackage{xdvipsk-support}
-\documentclass[xdvipsk]{ltjarticle}
+\RequirePackage{xdvipsk-support}\documentclass[xdvipsk]{ltjarticle}
+%\documentclass[dvipdfmx]{ltjarticle}
 \usepackage{xcolor}
 \usepackage{lltgetpos}
 
@@ -22,7 +22,7 @@
       \put(0,0){\makebox(0,0)[#4]{\tiny \the\lltgpcnt}}%
     }%
   }}}}
-\def\PUTR#1#2{\mytoksa\expandafter{\the\mytoksa\advance\lltgpcnt1\relax\myput{#1}{#2}{pdf}{lt}}}
+\def\PUTR#1#2{\mytoksa\expandafter{\the\mytoksa\advance\lltgpcnt1}}%\relax\myput{#1}{#2}{pdf}{lt}}}
 \def\PUTB#1#2{\mytoksa\expandafter{\the\mytoksa\myput{#1}{#2}{lltgp}{lb}}}
 
 \linethickness{0.1mm}
@@ -46,10 +46,10 @@
 \lltgpsetmatrix{1 0.2 1 1}%
 ABCDEFGH\TEST IJKL%
 %\hbox{\tate \TEST あいう\hbox{\dtou か\TEST き\hbox{\yoko けこ\TEST さ}く}えお}%
-\lltgpsetmatrix{1.5 -0.7 0.3 -1.6}
+\lltgpsetmatrix{1.5 -0.7 0.3 -1.6}%
 \TEST MNYUY\TEST OPHJ%
 \lltgpsave
-\lltgpsetmatrix{0 -1 0.8 0.2}
+\lltgpsetmatrix{0 -1 0.8 0.2}%
 \TEST KHJHJ\TEST
 \lltgprestore
 \TEST fgfgfgh\TEST

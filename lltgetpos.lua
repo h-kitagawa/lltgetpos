@@ -148,9 +148,9 @@ do
    end
    t.restore = function()
       append_node(sid_latelua, pop_stack)
-      append_node(sid_special, "ps: currentpoint grestore moveto ")
+      append_node(sid_special, 'ps: currentpoint grestore neg exch neg exch translate translate')
    end
-   local gmatch = string.gmatch
+   local gmatch, format = string.gmatch, string.format
    t.setmatrix = function()
       local arg = scan_string()
       local tx = {}; for n in gmatch(arg,"%S+") do tx[#tx+1]=tonumber(n) end
@@ -158,7 +158,10 @@ do
          print('illigal argument "' .. arg .. '" to \\lltgpsetmatrix, ignored'); return
       end
       append_node(sid_latelua, function() update_matrix_from_arg(tx) end)
-      append_node(sid_special, 'ps: currentpoint currentpoint translate [ ' .. arg .. ' 0 0 ] matrix invertmatrix concat neg exch neg exch translate')
+      append_node(sid_special,
+         format('ps: currentpoint currentpoint translate [ %f %f %f %f 0 0] concat neg exch neg exch translate',
+         tx[1], -tx[2], -tx[3], tx[4])
+      )
   end
 end
 
