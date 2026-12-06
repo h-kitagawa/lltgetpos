@@ -31,8 +31,11 @@
 \begingroup\expandafter\expandafter\expandafter\endgroup
 \expandafter\ifx\csname RequirePackage\endcsname\relax
   \input luatexbase.sty
+  \input infwarerr.sty
+  \endlinechar=-1 %
 \else
   \NeedsTeXFormat{LaTeX2e}
+  \RequirePackage{infwarerr}
   \makeatletter
   \def\lltgp@@temp#1#2#3#4#5#6#7#8#9\@nil{%
     \edef\lltgp@@do{\noexpand\ProvidesPackage
@@ -40,8 +43,7 @@
     }\lltgp@@do\let\lltgp@@do\undefined\let\lltgp@@temp\undefined
   }
   \expandafter\lltgp@@temp\lltgpVersion\@nil
-  \DeclareOption{dvipdfmx}{\directlua{lltgetpos = { driver="dvipdfmx" }}}
-  \DeclareOption{xdvipsk}{\directlua{lltgetpos = { driver="xdvipsk" }}}
+  \DeclareOption*{lltgetpos = { driver = "\luaescapestring{\CurrentOption}" }}}
   \ProcessOptions\relax
 \fi
 
@@ -55,21 +57,29 @@
 
 
 \ifnum\outputmode=0 %% DVI mode
-%  \errmessage{lltgpetpos package does not work with DVI mode}
-%  \endinput
+  \ifnum\directlua{tex.sprint((not lltgetpos.driver) and "0" or "1")}=0\relax
+    \@PackageWarningNoLine{lltgetpos}{driver must be specified in dvi mode. \MessageBreak Now I use "xdvipsk"}
+    \directlua{lltgetpos.driver = "xdvipsk"}%
+  \else\ifnum\directlua{tex.sprint((not lltgetpos[lltgetpos.driver]) and "0" or "1")}=0
+    \@PackageWarningNoLine{lltgetpos}{driver "\directlua{tex.print(-2, lltgetpos.driver)}" is not supported. \MessageBreak Now I use "xdvipsk"}
+    \directlua{lltgetpos.driver = "xdvipsk"}%
+  \fi\fi
   \newluafunction\lltgp@save@lf
   \newluafunction\lltgp@restore@lf
   \newluafunction\lltgp@setmatrix@lf
   \directlua{
     local t, driver = lua.get_functions_table(), lltgetpos.driver
-    t[\the\lltgp@save@lf] = lltgetpos[driver].save
-    t[\the\lltgp@restore@lf] = lltgetpos[driver].restore
-    t[\the\lltgp@setmatrix@lf] = lltgetpos[driver].setmatrix
+    t[\the\lltgp@save@lf] = lltgetpos.append_node_save
+    t[\the\lltgp@restore@lf] = lltgetpos.append_node_restore
+    t[\the\lltgp@setmatrix@lf] = lltgetpos.append_node_setmatrix
   }
   \protected\def\lltgpsave     {\relax\luafunction\lltgp@save@lf}
   \protected\def\lltgprestore  {\relax\luafunction\lltgp@restore@lf}
   \protected\def\lltgpsetmatrix{\relax\luafunction\lltgp@setmatrix@lf}
 \else %%%% PDF mode
+  \ifnum\directlua{tex.sprint((not lltgetpos.driver) and "0" or "1")}=1\relax
+    \@PackageWarningNoLine{lltgetpos}{driver specification is ignored in pdf mode}
+  \fi
   \protected\def\lltgpsave     {\pdfextension save\relax}
   \protected\def\lltgprestore  {\pdfextension restore\relax}
   \protected\def\lltgpsetmatrix{\pdfextension setmatrix}

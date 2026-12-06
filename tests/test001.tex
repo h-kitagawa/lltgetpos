@@ -1,7 +1,14 @@
-\RequirePackage{xdvipsk-support}\documentclass[xdvipsk]{ltjarticle}
-%\documentclass[dvipdfmx]{ltjarticle}
+\def\DRVx{xdvipsk}
+\ifnum\outputmode=1\relax
+  \toks0{\def\DRV{}\documentclass[]{ltjarticle}}%
+\else\ifx\DRV\DRVx
+  \toks0{\RequirePackage{xdvipsk-support}\documentclass[xdvipsk]{ltjarticle}}%
+\else
+  \toks0{\documentclass[dvipdfmx]{ltjarticle}}%
+\fi\fi
+\batchmode\the\toks0
 \usepackage{xcolor}
-\usepackage{lltgetpos}
+\usepackage[\DRV]{lltgetpos}
 
 \makeatletter
 \newcount\lltgpcnt

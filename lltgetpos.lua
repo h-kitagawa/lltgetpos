@@ -7,17 +7,22 @@ if ltb.define_callback_rule then
 end
 
 local id_whatsit, sid_latelua = node.id 'whatsit', node.subtype 'late_lua'
-local sid_special = node.subtype "special"
+local sid_special, sid_matrix = node.subtype "special", node.subtype 'pdf_setmatrix'
+local sid_save, sid_restore = node.subtype 'pdf_save', node.subtype 'pdf_restore'
 local insert_after = node.insert_after
-local node_new, node_write = node.new, node.write
-function append_node(sid, data)
-  local nn = node_new(id_whatsit, sid); nn.data = data; node_write(nn)
+local node_write = node.write
+local make_whatsit
+do
+   local node_new = node.new
+   function make_whatsit(sid, data)
+      local nn = node_new(id_whatsit, sid); if data then nn.data = data end; return nn
+   end
 end
 
 -- stack
 -- stack[level] = { lltgp_x, lltgp_y, pdf.getxpos, pdf.getypos, sx, rx, ry, sy }
 local init_stack, push_stack, pop_stack, update_matrix
-local cur_stack, calc_pos, update_cur_stack
+local update_matrix_from_arg, calc_pos
 do
 local getpos, getmatrix, fastcopy = pdf.getpos, pdf.getmatrix, table.fastcopy
 local stack = {}
@@ -37,7 +42,6 @@ end
 update_cur_stack = function()
    cur_stack[1], cur_stack[2], cur_stack[3], cur_stack[4] = calc_pos()
 end
-
 push_stack = function()
    update_cur_stack(); stack_ptr = stack_ptr + 1
    local t = stack[stack_ptr]
@@ -51,26 +55,19 @@ pop_stack = function()
 end
 update_matrix = function()
    update_cur_stack(); cur_stack[5], cur_stack[6], cur_stack[7], cur_stack[8] = getmatrix()
-   print(getmatrix())
 end
-end
-
-local format = string.format
-local function sp_to_bp(a) return a/65536*7200/7227 end
-update_matrix_from_arg = function(arg)
+update_matrix_from_arg = function(tx)
    update_cur_stack();
    local a, b, c, d = cur_stack[5], cur_stack[6], cur_stack[7], cur_stack[8]
-   local e, f, g, h = arg[1], arg[2], arg[3], arg[4]
-   a, b, c, d = e*a+f*c, e*b+f*d, g*a+h*c, g*b+h*d
-   cur_stack[5], cur_stack[6], cur_stack[7], cur_stack[8] = a, b, c, d
+   local e, f, g, h = tx[1], tx[2], tx[3], tx[4]
+   cur_stack[5], cur_stack[6], cur_stack[7], cur_stack[8] = e*a+f*c, e*b+f*d, g*a+h*c, g*b+h*d
+end
 end
 
 -- late_lua node injection
 do
 local traverse_id, traverse_list = node.traverse_id, node.traverse_list
 local id_hlist, id_vlist = node.id 'hlist', node.id 'vlist'
-local sid_save, sid_restore, sid_matrix 
-  = node.subtype 'pdf_save', node.subtype 'pdf_restore', node.subtype 'pdf_setmatrix' 
 local il_functions = {
   [sid_save] = push_stack, [sid_restore] = pop_stack,
   [sid_matrix] = update_matrix
@@ -81,8 +78,7 @@ inject_latelua = function(head)
    for n, subtype in traverse_id(id_whatsit, head) do
       local f = il_functions[subtype]
       if f then 
-         local nn = node_new(id_whatsit, sid_latelua); nn.data = f
-         insert_after(head, n, nn)
+         insert_after(head, n, make_whatsit(sid_latelua, f))
       end
    end
    for n, _, _, list in traverse_list(head) do
@@ -94,8 +90,8 @@ ltb.add_to_callback('pre_shipout_filter',
    function(n)
       local head = n.head
       if head then
-         local nn = node_new(id_whatsit, sid_latelua); nn.data = init_stack;
-         n.head = insert_after(head, head, nn); return inject_latelua(n)
+         n.head = insert_after(head, head, make_whatsit(sid_latelua, init_stack))
+         return inject_latelua(n)
       else return n
       end
    end,
@@ -109,59 +105,79 @@ local function savepos_lua()
    setcount('lltgplastxpos', new_h); setcount('lltgplastypos', new_v)
 end
 function lltgetpos.savepos()
-   append_node(sid_latelua, savepos_lua)
+   node_write(make_whatsit(sid_latelua, savepos_lua))
 end
 
-
--- dvipdfmx
+-- \lltgpsave, \lltgprestore, \lltgpsetmatrix
 do
-   local scan_string = token.scan_string 
-   local t = {}; lltgetpos.dvipdfmx = t
-   t.save = function()
-      append_node(sid_latelua, push_stack)
-      append_node(sid_special, "pdf:literal q")
-   end
-   t.restore = function()
-      append_node(sid_latelua, pop_stack)
-      append_node(sid_special, "pdf:literal Q")
-   end
    local gmatch = string.gmatch
-   t.setmatrix = function()
-      local arg = scan_string()
-      local tx = {}; for n in gmatch(arg,"%S+") do tx[#tx+1]=tonumber(n) end
-      if (#tx~=4) and not (tx[1] and tx[2] and tx[3] and tx[4]) then
+   -- Lua side 
+   local function save() -- return <node1> (, <node2>)
+      if tex.outputmode==1 then
+         return make_whatsit(sid_save), nil
+      else
+         return make_whatsit(sid_latelua, push_stack),
+                make_whatsit(sid_special, lltgetpos[lltgetpos.driver].save)
+      end
+   end
+   local function restore() -- return <node1> (, <node2>)
+      if tex.outputmode==1 then
+         return make_whatsit(sid_restore), nil
+      else
+         return make_whatsit(sid_latelua, pop_stack),
+                make_whatsit(sid_special, lltgetpos[lltgetpos.driver].restore)
+      end
+   end
+   local function setmatrix(arg) -- return <node1> (, <node2>)
+      if tex.outputmode==1 then
+         return make_whatsit(sid_matrix, arg), nil
+      else
+         local tx = {}; for n in gmatch(arg,"%S+") do tx[#tx+1]=tonumber(n) end
+         if (#tx~=4) and not (tx[1] and tx[2] and tx[3] and tx[4]) then return nil end
+         return make_whatsit(sid_latelua, function() update_matrix_from_arg(tx) end ),
+                make_whatsit(sid_special, lltgetpos[lltgetpos.driver].setmatrix(arg, tx))
+      end
+   end
+   lltgetpos.node_save      = save
+   lltgetpos.node_restore   = restore
+   lltgetpos.node_setmatrix = setmatrix
+
+   -- TeX side
+   function lltgetpos.append_node_save()
+      local n1, n2 = save(); print(n1, n2, lltgetpos.driver)
+      node_write(n1); if n2 then node_write(n2) end
+   end
+   function lltgetpos.append_node_restore()
+      local n1, n2 = restore()
+      node_write(n1); if n2 then node_write(n2) end
+   end
+   local scan_string = token.scan_string
+   function lltgetpos.append_node_setmatrix()
+      local n1, n2 = setmatrix(scan_string())
+      if n1 then 
+         node_write(n1); if n2 then node_write(n2) end
+      else
          print('illigal argument "' .. arg .. '" to \\lltgpsetmatrix, ignored'); return
       end
-      append_node(sid_latelua, function() update_matrix_from_arg(tx) end)
-      append_node(sid_special, 'pdf:literal ' .. arg .. ' 0 0 cm')
-  end
+   end
 end
 
-
--- xdvipsk
-do
-   local scan_string = token.scan_string 
-   local t = {}; lltgetpos.xdvipsk = t
-   t.save = function()
-      append_node(sid_latelua, push_stack)
-      append_node(sid_special, "ps: gsave currentpoint")
+-- driver
+lltgetpos.dvipdfmx = {
+   save = "pdf:literal q",
+   restore = "pdf:literal Q",
+   setmatrix = function(arg,tx)
+      return 'pdf:literal ' .. arg .. ' 0 0 cm'
    end
-   t.restore = function()
-      append_node(sid_latelua, pop_stack)
-      append_node(sid_special, 'ps: currentpoint grestore neg exch neg exch translate translate')
-   end
-   local gmatch, format = string.gmatch, string.format
-   t.setmatrix = function()
-      local arg = scan_string()
-      local tx = {}; for n in gmatch(arg,"%S+") do tx[#tx+1]=tonumber(n) end
-      if (#tx~=4) and not (tx[1] and tx[2] and tx[3] and tx[4]) then
-         print('illigal argument "' .. arg .. '" to \\lltgpsetmatrix, ignored'); return
-      end
-      append_node(sid_latelua, function() update_matrix_from_arg(tx) end)
-      append_node(sid_special,
-         format('ps: currentpoint currentpoint translate [ %f %f %f %f 0 0] concat neg exch neg exch translate',
-         tx[1], -tx[2], -tx[3], tx[4])
-      )
+}
+lltgetpos.xdvipsk = {
+   save = "ps: gsave currentpoint",
+   restore = 'ps: currentpoint grestore neg exch neg exch translate translate',
+   setmatrix = function(arg, tx)
+      return 'ps: currentpoint currentpoint translate [' .. tostring(tx[1])
+        .. ' ' .. tostring(-tx[2]) .. ' ' .. tostring(-tx[3]) .. ' ' .. tostring(tx[4])
+        .. ' 0 0] concat neg exch neg exch translate'
   end
-end
+}
+  
 

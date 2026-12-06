@@ -1,0 +1,11 @@
+#! /bin/bash
+
+# test.sh <basename>
+basename=$1
+lualatex $1 && lualatex $1 && mv $1.pdf $1_pdf.pdf
+dvilualatex "\def\DRV{xdvipsk}\input $1" && dvilualatex "\def\DRV{xdvipsk}\input $1" && \
+xdvipsk $1 && ps2pdf $1.ps $1_xdvipsk.pdf
+dvilualatex "\def\DRV{dvipdfmx}\input $1" && dvilualatex "\def\DRV{dvipdfmx}\input $1" && \
+dvipdfmx $1 -o $1_dvipdfmx.pdf
+ls -l $1_*.pdf
+rm *.log *.aux *.out *.ps
