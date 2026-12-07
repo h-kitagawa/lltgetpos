@@ -40,7 +40,7 @@ update_cur_stack = function()
    cur_stack[1], cur_stack[2], cur_stack[3], cur_stack[4] = calc_pos()
 end
 push_stack = function()
-   update_cur_stack(); stack_ptr = stack_ptr + 1; print('PUSH', stack_ptr)
+   update_cur_stack(); stack_ptr = stack_ptr + 1
    local t = stack[stack_ptr]
    if t then for i,v in ipairs(cur_stack) do t[i]=v end
    else t = fastcopy(cur_stack); stack[stack_ptr] = t end
@@ -48,7 +48,7 @@ push_stack = function()
 end
 pop_stack = function()
    stack_ptr = stack_ptr - 1; cur_stack = stack[stack_ptr]
-   cur_stack[3], cur_stack[4] = getpos(); print('POP', stack_ptr)
+   cur_stack[3], cur_stack[4] = getpos()
 end
 update_matrix = function()
    update_cur_stack(); cur_stack[5], cur_stack[6], cur_stack[7], cur_stack[8] = getmatrix()
@@ -85,7 +85,7 @@ inject_latelua = function(head)
 end
 ltb.declare_callback_rule('pre_shipout_filter', 'lltgetpos.main', 'after', 'ltj.direction')
 ltb.add_to_callback('pre_shipout_filter', 
-   function(n) print(n)
+   function(n)
       if n then 
          local head = n.head
          if head then
@@ -144,7 +144,7 @@ do
 
    -- TeX side
    function lltgetpos.append_node_save()
-      local n1, n2 = save(); print(n1, n2, lltgetpos.driver)
+      local n1, n2 = save()
       node_write(n1); if n2 then node_write(n2) end
    end
    function lltgetpos.append_node_restore()
