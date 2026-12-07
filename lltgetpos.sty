@@ -30,9 +30,41 @@
 %% Execute \ProvidesPackage if LaTeX is used.
 \begingroup\expandafter\expandafter\expandafter\endgroup
 \expandafter\ifx\csname RequirePackage\endcsname\relax
+  \input ltluatex.tex
   \input luatexbase.sty
   \input infwarerr.sty
-  \endlinechar=-1 %
+
+\def\lltgp@define@pre@shipout{%
+\csname newbox\endcsname\lltgp@afbox
+\protected\def\lltgp@afterbox##1{%
+  \def\lltgp@afbox@@arg{##1}\edef\lltgp@afbox@@grouplevel{\number\currentgrouplevel}%
+  \afterassignment\lltgp@afbox@@\setbox\lltgp@afbox}
+\def\lltgp@afbox@@{%
+  \ifnum\lltgp@afbox@@grouplevel<\currentgrouplevel\expandafter\aftergroup\fi\lltgp@afbox@@arg
+}
+\newluafunction\lltgp@@lua@shipout@inner
+\directlua{
+  luatexbase.create_callback('pre_shipout_filter', 'list')
+  local call = luatexbase.call_callback
+  local t = lua.get_functions_table()
+  local getbox, setbox = tex.getbox, tex.setbox
+  t[\the\lltgp@@lua@shipout@inner] = function ()
+    local head = getbox(\the\lltgp@afbox)
+    local result = call('pre_shipout_filter', head)
+    if not (result == head) then setbox(\the\lltgp@afbox, result or nil) end
+  end
+}
+\protected\luadef\lltgp@@lua@shipout\lltgp@@lua@shipout@inner
+\def\lltgp@shipout@{\lltgp@@lua@shipout\primitive\shipout\box\lltgp@afbox}%
+\protected\def\lltgp@shipout{\lltgp@afterbox\lltgp@shipout@}
+\ifprimitive\shipout\let\shipout\lltgp@shipout\fi
+}
+\directlua{print(' LLTGP', luatexbase.callbacktypes.pre_shipout_filter)}
+\ifnum\directlua{tex.print((luatexbase.callbacktypes.pre_shipout_filter) and 1 or 0)}<1\relax
+  \lltgp@define@pre@shipout
+\fi
+\let\lltgp@define@pre@shipout\undefined
+
 \else
   \NeedsTeXFormat{LaTeX2e}
   \RequirePackage{infwarerr}
@@ -43,7 +75,7 @@
     }\lltgp@@do\let\lltgp@@do\undefined\let\lltgp@@temp\undefined
   }
   \expandafter\lltgp@@temp\lltgpVersion\@nil
-  \DeclareOption*{lltgetpos = { driver = "\luaescapestring{\CurrentOption}" }}}
+  \DeclareOption*{\directlua{lltgetpos = { driver = "\luaescapestring{\CurrentOption}" }}}
   \ProcessOptions\relax
 \fi
 

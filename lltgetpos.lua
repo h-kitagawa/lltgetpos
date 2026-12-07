@@ -2,10 +2,6 @@ local ltb = luatexbase
 lltgetpos = (type(lltgetpos)=="table") and lltgetpos or {}; local lltgetpos = lltgetpos
 require 'lualibs'
 
-if ltb.define_callback_rule then
-   ltb.define_callback_rule('pre_shipout_filter', 'lltgetpos.main', 'after', 'ltj.direction')
-end
-
 local id_whatsit, sid_latelua = node.id 'whatsit', node.subtype 'late_lua'
 local sid_special, sid_matrix = node.subtype "special", node.subtype 'pdf_setmatrix'
 local sid_save, sid_restore = node.subtype 'pdf_save', node.subtype 'pdf_restore'
@@ -25,12 +21,13 @@ local init_stack, push_stack, pop_stack, update_matrix
 local update_matrix_from_arg, calc_pos
 do
 local getpos, getmatrix, fastcopy = pdf.getpos, pdf.getmatrix, table.fastcopy
-local stack = {}
-local stack_ptr
+local stack = { { 0, 0, 0, 0, 1, 0, 0, 1 }}
+local cur_stack = stack[1]
+local stack_ptr = 1
 local round = tex.round
 init_stack = function()
-   local h, v = getpos(); stack_ptr = 1;  cur_stack = { h, v, h, v, 1, 0, 0, 1 }
-   stack[1] = cur_stack
+  local h, v = getpos(); stack_ptr = 1;  cur_stack = stack[1]
+  cur_stack[1], cur_stack[2], cur_stack[3], cur_stack[4] = h, v, h, v
 end
 calc_pos = function()
    local pdfpos_h, pdfpos_v = getpos()
@@ -43,7 +40,7 @@ update_cur_stack = function()
    cur_stack[1], cur_stack[2], cur_stack[3], cur_stack[4] = calc_pos()
 end
 push_stack = function()
-   update_cur_stack(); stack_ptr = stack_ptr + 1
+   update_cur_stack(); stack_ptr = stack_ptr + 1; print('PUSH', stack_ptr)
    local t = stack[stack_ptr]
    if t then for i,v in ipairs(cur_stack) do t[i]=v end
    else t = fastcopy(cur_stack); stack[stack_ptr] = t end
@@ -51,7 +48,7 @@ push_stack = function()
 end
 pop_stack = function()
    stack_ptr = stack_ptr - 1; cur_stack = stack[stack_ptr]
-   cur_stack[3], cur_stack[4] = getpos()
+   cur_stack[3], cur_stack[4] = getpos(); print('POP', stack_ptr)
 end
 update_matrix = function()
    update_cur_stack(); cur_stack[5], cur_stack[6], cur_stack[7], cur_stack[8] = getmatrix()
@@ -86,13 +83,16 @@ inject_latelua = function(head)
    end
    return head
 end
+ltb.declare_callback_rule('pre_shipout_filter', 'lltgetpos.main', 'after', 'ltj.direction')
 ltb.add_to_callback('pre_shipout_filter', 
-   function(n)
-      local head = n.head
-      if head then
-         n.head = insert_after(head, head, make_whatsit(sid_latelua, init_stack))
-         return inject_latelua(n)
-      else return n
+   function(n) print(n)
+      if n then 
+         local head = n.head
+         if head then
+            n.head = insert_after(head, head, make_whatsit(sid_latelua, init_stack))
+            return inject_latelua(n)
+         else return n
+        end
       end
    end,
    'lltgetpos.main', 10000)
