@@ -104,9 +104,9 @@ local function savepos_lua()
    local new_h, new_v = calc_pos()
    setcount('global', 'lltgplastxpos', new_h); setcount('global', 'lltgplastypos', new_v)
 end
-function lltgetpos.savepos()
-   node_write(make_whatsit(sid_latelua, savepos_lua))
-end
+local function ns() return make_whatsit(sid_latelua, savepos_lua) end
+function lltgetpos.append_node_savepos() node_write(ns()) end
+lltgetpos.node_savepos = ns
 
 -- \lltgpsave, \lltgprestore, \lltgpsetmatrix
 do

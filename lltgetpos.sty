@@ -83,7 +83,7 @@
 \newluafunction\lltgp@savepos@lf
 \directlua{
   dofile(assert(kpse.find_file('lltgetpos.lua', 'tex'), "File `lltgetpos.lua' not found"))
-  local t = lua.get_functions_table(); t[\the\lltgp@savepos@lf] = lltgetpos.savepos
+  local t = lua.get_functions_table(); t[\the\lltgp@savepos@lf] = lltgetpos.append_node_savepos
 }
 \protected\def\lltgpsavepos{\relax\luafunction\lltgp@savepos@lf}
 
