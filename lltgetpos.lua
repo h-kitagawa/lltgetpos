@@ -107,6 +107,9 @@ end
 local function ns() return make_whatsit(sid_latelua, savepos_lua) end
 function lltgetpos.append_node_savepos() node_write(ns()) end
 lltgetpos.node_savepos = ns
+function lltgetpos.getpos() local x, y = calc_pos(); return x, y end
+function lltgetpos.gethpos() local x = calc_pos(); return x end
+function lltgetpos.getvpos() local _, y = calc_pos(); return y end
 
 -- \lltgpsave, \lltgprestore, \lltgpsetmatrix
 do
