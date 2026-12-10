@@ -102,7 +102,7 @@ end
 local setcount = tex.setcount
 local function savepos_lua()
    local new_h, new_v = calc_pos()
-   setcount('lltgplastxpos', new_h); setcount('lltgplastypos', new_v)
+   setcount('global', 'lltgplastxpos', new_h); setcount('global', 'lltgplastypos', new_v)
 end
 function lltgetpos.savepos()
    node_write(make_whatsit(sid_latelua, savepos_lua))
