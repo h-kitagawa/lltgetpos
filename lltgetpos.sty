@@ -59,12 +59,13 @@
 \protected\def\lltgp@shipout{\lltgp@afterbox\lltgp@shipout@}
 \ifprimitive\shipout\let\shipout\lltgp@shipout\fi
 }
-\directlua{print(' LLTGP', luatexbase.callbacktypes.pre_shipout_filter)}
 \ifnum\directlua{tex.print((luatexbase.callbacktypes.pre_shipout_filter) and 1 or 0)}<1\relax
   \lltgp@define@pre@shipout
 \fi
 \let\lltgp@define@pre@shipout\undefined
-
+\ifdefined\lltgpdriver
+  \directlua{lltgetpos = { driver = "\luaescapestring{\lltgpdriver}" }}
+\fi
 \else
   \NeedsTeXFormat{LaTeX2e}
   \RequirePackage{infwarerr}
