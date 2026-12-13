@@ -6,7 +6,7 @@
 \else
   \toks0{\documentclass[dvipdfmx]{ltjarticle}}%
 \fi\fi
-\batchmode
+%\batchmode
 \the\toks0
 \usepackage{xcolor}
 \usepackage[\DRV]{lltgetpos}
@@ -49,18 +49,22 @@
 \noindent\TEST
 
 
-\noindent\TEST ghghghghghg\TEST
+\noindent\rlap{\smash{\vrule height 100pt depth 100pt}}%
+\TEST ghghghghghg\TEST
 \lltgpsave
-\lltgpsetmatrix{1 0.2 1 1}%
+\rlap{\lltgpsetmatrix{1 0.2 1 1}%
 ABCDEFGH\TEST IJKL%
 %\hbox{\tate \TEST あいう\hbox{\dtou か\TEST き\hbox{\yoko けこ\TEST さ}く}えお}%
 \lltgpsetmatrix{1.5 -0.7 0.3 -1.6}%
 \TEST MNYUY\TEST OPHJ%
 \lltgpsave
-\lltgpsetmatrix{0 -1 0.8 0.2}%
+\rlap{\lltgpsetmatrix{0 -1 0.8 0.2}}%
 \TEST KHJHJ\TEST
 \lltgprestore
-\TEST fgfgfgh\TEST
-\lltgprestore
+\TEST fgfgfgh\TEST}%
+\lltgprestore%
 \TEST HHHHH\TEST
+
+
+\noindent AAA
 \end{document}

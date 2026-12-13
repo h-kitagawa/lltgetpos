@@ -13,6 +13,8 @@
 *.cb
 *.cb2
 *.aux
+*.hd
+*.tmp
 
 ## Intermediate documents:
 */*.dvi

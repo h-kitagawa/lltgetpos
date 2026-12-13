@@ -14,41 +14,56 @@ do
       local nn = node_new(id_whatsit, sid); if data then nn.data = data end; return nn
    end
 end
+local message = texio.write_nl
 
 -- stack
 -- stack[level] = { lltgp_x, lltgp_y, pdf.getxpos, pdf.getypos, sx, rx, ry, sy }
-local init_stack, push_stack, pop_stack, update_matrix
+local init_stack, push_stack, pop_stack, pop_stack_with_check, update_matrix
 local update_matrix_from_arg, calc_pos
 do
 local getpos, getmatrix, fastcopy = pdf.getpos, pdf.getmatrix, table.fastcopy
 local stack = { { 0, 0, 0, 0, 1, 0, 0, 1 }}
 local cur_stack = stack[1]
 local stack_ptr = 1
-local round = tex.round
 init_stack = function()
   local h, v = getpos(); stack_ptr = 1;  cur_stack = stack[1]
   cur_stack[1], cur_stack[2], cur_stack[3], cur_stack[4] = h, v, h, v
+  cur_stack[9], cur_stack[10] = h, v
 end
 calc_pos = function()
    local pdfpos_h, pdfpos_v = getpos()
    local diff_h, diff_v = pdfpos_h - cur_stack[3], pdfpos_v - cur_stack[4]
-   return round(diff_h * cur_stack[5] + diff_v * cur_stack[7]) + cur_stack[1], 
-          round(diff_h * cur_stack[6] + diff_v * cur_stack[8]) + cur_stack[2], 
+   return diff_h * cur_stack[5] + diff_v * cur_stack[7] + cur_stack[1], 
+          diff_h * cur_stack[6] + diff_v * cur_stack[8] + cur_stack[2], 
           pdfpos_h, pdfpos_v
 end
 update_cur_stack = function()
    cur_stack[1], cur_stack[2], cur_stack[3], cur_stack[4] = calc_pos()
 end
 push_stack = function()
-   update_cur_stack(); stack_ptr = stack_ptr + 1
+   update_cur_stack(); cur_stack[9], cur_stack[10] = cur_stack[3], cur_stack[4]
+   stack_ptr = stack_ptr + 1
    local t = stack[stack_ptr]
    if t then for i,v in ipairs(cur_stack) do t[i]=v end
    else t = fastcopy(cur_stack); stack[stack_ptr] = t end
    cur_stack = t
 end
 pop_stack = function()
-   stack_ptr = stack_ptr - 1; cur_stack = stack[stack_ptr]
-   cur_stack[3], cur_stack[4] = getpos()
+   if stack_ptr>1 then stack_ptr = stack_ptr - 1 end
+   cur_stack = stack[stack_ptr]; cur_stack[3], cur_stack[4] = getpos()
+end
+pop_stack_with_check = function()
+  if stack_ptr==1 then
+     message('\\\\lltgprestore: missing \\lltgpsave'); return
+   else stack_ptr = stack_ptr - 1 end
+   cur_stack = stack[stack_ptr]
+   local old_h, old_v = cur_stack[9], cur_stack[10]
+   local new_h, new_v = getpos(); cur_stack[3], cur_stack[4] = new_h, new_v
+   if (new_h~=old_h) or (new_v~=old_v) then 
+     message('warning: misplaced \\lltgprestore by (' .. tostring(new_h-old_h)
+       .. 'sp, ' .. tostring(new_v-old_v) .. 'sp)')
+     message('')
+   end
 end
 update_matrix = function()
    update_cur_stack(); cur_stack[5], cur_stack[6], cur_stack[7], cur_stack[8] = getmatrix()
@@ -100,16 +115,17 @@ end
 
 -- savepos
 local setcount = tex.setcount
+local round = tex.round
 local function savepos_lua()
    local new_h, new_v = calc_pos()
-   setcount('global', 'lltgplastxpos', new_h); setcount('global', 'lltgplastypos', new_v)
+   setcount('global', 'lltgplastxpos', round(new_h)); setcount('global', 'lltgplastypos', round(new_v))
 end
 local function ns() return make_whatsit(sid_latelua, savepos_lua) end
 function lltgetpos.append_node_savepos() node_write(ns()) end
 lltgetpos.node_savepos = ns
-function lltgetpos.getpos() local x, y = calc_pos(); return x, y end
-function lltgetpos.gethpos() local x = calc_pos(); return x end
-function lltgetpos.getvpos() local _, y = calc_pos(); return y end
+function lltgetpos.getpos() local x, y = calc_pos(); return round(x), round(y) end
+function lltgetpos.gethpos() local x = calc_pos(); return round(x) end
+function lltgetpos.getvpos() local _, y = calc_pos(); return round(y) end
 
 -- \lltgpsave, \lltgprestore, \lltgpsetmatrix
 do
@@ -127,7 +143,7 @@ do
       if tex.outputmode==1 then
          return make_whatsit(sid_restore), nil
       else
-         return make_whatsit(sid_latelua, pop_stack),
+         return make_whatsit(sid_latelua, pop_stack_with_check),
                 make_whatsit(sid_special, lltgetpos[lltgetpos.driver].restore)
       end
    end
@@ -160,7 +176,7 @@ do
       if n1 then 
          node_write(n1); if n2 then node_write(n2) end
       else
-         print('illigal argument "' .. arg .. '" to \\lltgpsetmatrix, ignored'); return
+         message('illigal argument "' .. arg .. '" to \\lltgpsetmatrix, ignored'); return
       end
    end
 end

@@ -1,5 +1,5 @@
 \documentclass[a4paper]{article}
-\usepackage{luatex85}
+\usepackage{luatex85,luatexja}
 \usepackage[margin=20mm,left=40mm]{geometry}
 \usepackage{hyperref,bookmark,xcolor,doc}
 \definecolor{red}{rgb}{1, 0.16, 0}
@@ -42,6 +42,7 @@
 \def\LuaLaTeX{\hologo{LuaLaTeX}}
 
 \usepackage{enumitem}
+\setlist{nosep, topsep=\smallskipamount, itemsep=\smallskipamount}
 \newtoks\mypostok
 \newcounter{mypos}\makeatletter\let\NX=\noexpand
 \protected\def\mymarkpos#1#2#3#4#5#6#7{%
@@ -64,22 +65,22 @@
 }
 \AddToHook{shipout/foreground}{
  \setlength{\unitlength}{1pt}%
- \linethickness{0.125mm}
- \typeout{\the\mypostok}
+ \linethickness{0.4pt}
  \put(0,-\pageheight){\the\mypostok}%
 }
 
 \def\MARK#1{\stepcounter{mypos}%
-  \noindent\savepos\lltgpsavepos
+  \leavevmode\savepos\lltgpsavepos
   \edef\@tmp{%
     \mymarkpos{\arabic{page}}{\arabic{mypos}}%
       {\NX\strip@pt\NX\dimexpr\lastxpos sp}%
       {\NX\strip@pt\NX\dimexpr\lastypos sp}%
       {\NX\strip@pt\NX\dimexpr\lltgplastxpos sp}%
       {\NX\strip@pt\NX\dimexpr\lltgplastypos sp}{#1}%
-  }\write\@auxout\expandafter{\@tmp}%
+  }\write\@auxout\expandafter{\@tmp}\ignorespaces
 }
 
+\def\baselinestretch{1.1}
 \begin{document}
 \maketitle
 
@@ -93,8 +94,9 @@ for~obtaining the absolute position on the media%
 they don't take into account \cs{pdfsave}, \cs{pdfrestore}~and~\cs{pdfsetmatrix}%
 \footnote{%
   These are the names used in \pdfTeX.
-  We will continue to use them, although \LuaTeX\ renamed them as
-  \cs{pdfextension save} etc.
+  We will continue to use them, although \LuaTeX~0.85 renamed them as
+  \cs{pdfextension\textvisiblespace save} etc.
+  (note that the \href{https://ctan.org/pkg/luatex85}{\Pkg{luatex85}} package provides compatibility definitions).
 },
 which manipulate transformation matrices in a PDF.
 
@@ -134,7 +136,7 @@ The \Pkg{lltgetpos} package supports plain \LuaTeX\ and \LuaLaTeX.
 \begin{itemize}
   \item In PDF mode, just 
   \lstinline+\usepackage{lltgetpos}+ (\LuaLaTeX) or
-  \hbox{\lstinline+\input lltgetpos.sty+} (plain \LuaTeX) is fine.
+  \hbox{\lstinline[showspaces]+\input lltgetpos.sty+} (plain \LuaTeX) is fine.
   \item In DVI mode, you have to specify the driver.
   \begin{itemize}
     \item Currently, two drives are supported: \texttt{xdvipsk}~(default) and \texttt{dvipdfmx}.
@@ -179,7 +181,59 @@ We have Lua interface for them:
 <number> v = lltgetpos.getvpos()            -- the alternative of pdf.getvpos()
 \end{lstlisting}
 
-...
+\begin{macro}{\lltgpsave}
+\begin{macro}{\lltgprestore}
+\begin{macro}{\lltgpsetmatrix}
+  \cs{lltgpsave} is the synonym of \cs{pdfsave} in PDF mode,
+  and the ``emulation'' of \cs{pdfsave} in DVI mode.
+  The same applies for \cs{lltgprestore} and \cs{lltgpsetmatrix}.
+
+  In DVI mode, each of these three commands appends two nodes to the current list:
+  \begin{itemize}
+    \item a \cs{latelua} node which manages the stack containing the current position and
+    the current transformation matrix.
+    \item a \cs{special} node which is interpreted by a dviware.
+  \end{itemize}
+\end{macro}
+\end{macro}
+\end{macro}
+
+The following is Lua interface. Here \texttt{n2} is \texttt{nil} in PDF mode.
+\begin{lstlisting}
+<node> n1, <node> n2 = lltgetpos.node_save()      -- nodes by \lltgpsave
+<node> n1, <node> n2 = lltgetpos.node_restore()   -- nodes by \lltgprestore
+<node> n1, <node> n2 = lltgetpos.node_setmatrix(<string> arg) -- nodes by \lltgpsetmatrix
+  -- arg: a string consisting of four decimal numbers separated by spaces
+\end{lstlisting}
+
+\newpage
+\section{Example}
+\cs{yoko}, \cs{tate}, \cs{dtou} are defined in the \href{https://github.com/luatexja/luatexja}{\LuaTeX-ja} package.
+
+\begin{LTXexample}[pos=b,width=\textwidth]
+\fboxsep=0pt \fboxrule=0.125mm \large
+\def\myfbox#1{\fcolorbox{green}{white}{#1}}
+\MARK{rt}\hspace*{5em}foobar\MARK{rt}
+\lltgpsave\lltgpsetmatrix{1.6 0.5 -0.2 1.2}%
+\rlap{%
+  abcd\MARK{lt}hijk%
+  \myfbox{\hbox{\tate \MARK{rb}あ◆
+    \myfbox{\hbox{\dtou い\MARK{lt}う◆
+      \myfbox{\hbox{\yoko ◆え\MARK{rt}お}}%
+    ◆か}}%
+  き}}%
+  \lltgpsetmatrix{1.2 -0.7 0.3 -1.7}%
+  \MARK{lb}lmno\MARK{rb}pqrs%
+  \lltgpsave\lltgpsetmatrix{0 -1 0.8 0.2}%
+    \rlap{\MARK{rb}tuvw\MARK{rb}}%
+  \lltgprestore
+  \MARK{rb}yzAB\MARK{rb}%
+}%
+\lltgprestore
+\MARK{rb}CDEF\MARK{rb}
+\end{LTXexample}
+
+\section{Implementation}
 
 \end{document}
 
