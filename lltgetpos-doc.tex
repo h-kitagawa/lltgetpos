@@ -1,0 +1,185 @@
+\documentclass[a4paper]{article}
+\usepackage{luatex85}
+\usepackage[margin=20mm,left=40mm]{geometry}
+\usepackage{hyperref,bookmark,xcolor,doc}
+\definecolor{red}{rgb}{1, 0.16, 0}
+\definecolor{blue}{rgb}{0, 0.25, 1}
+\definecolor{green}{rgb}{.21, .63, .42}
+\hypersetup{%
+    unicode,
+    colorlinks,
+    allbordercolors=1 1 1,
+    allcolors=blue,
+    pdftitle={lltjp-geometryパッケージ}
+}
+\usepackage{lltgetpos}
+\usepackage{showexpl}
+\lstset{
+  basicstyle=\ttfamily\small, pos=r, breaklines=true, width=11em,
+  numbers=none, rframe={}, basewidth=0.5em, numberstyle=\scriptsize, numbersep=0.5em,
+  explpreset={numberstyle=\scriptsize, numbers=left, numbersep=1em, columns=fixed},
+  morecomment=[l]{--},
+  morecomment=[l]{\%}, commentstyle=\color{green}
+}
+\usepackage{microtype}
+\usepackage[libertinus]{newtxmath}
+\usepackage[no-math]{fontspec}
+\setmainfont[Ligatures=TeX]{Libertinus Serif}
+\setsansfont[Scale=MatchLowercase,Ligatures=TeX]{Source Sans 3}
+\frenchspacing\sloppy
+
+\let\Pkg=\textsf
+\def\cs#1{\texttt{\upshape
+ \texorpdfstring{\hbox{\textbackslash#1}}{\textbackslash#1}}}
+\title{The \Pkg{lltgetpos} package}
+\author{Hironori Kitagawa\\
+  \url{github.com/h-kitagawa/lltgetpos}}
+\date{\lltgpVersion~(\today)}
+
+\usepackage{hologo}
+\def\LuaTeX{\hologo{LuaTeX}}
+\def\pdfTeX{\hologo{pdfTeX}}
+\def\LuaLaTeX{\hologo{LuaLaTeX}}
+
+\usepackage{enumitem}
+\newtoks\mypostok
+\newcounter{mypos}\makeatletter\let\NX=\noexpand
+\protected\def\mymarkpos#1#2#3#4#5#6#7{%
+  % #1: page, #2: mypos, #3, #4: \pdflast..., #5, #6: \lltgplast...
+  \global\@namedef{my_pxpos_#2}{#3}\global\@namedef{my_pypos_#2}{#4}%
+  \gtoksapp\mypostok{%
+    \ifnum\count0=1\else\myposmark{#1}{(#2)}{#3}{#4}{red}{lt}\fi
+    \myposmark{#1}{(#2)}{#5}{#6}{blue}{#7}}%
+}
+\def\myposmark#1#2#3#4#5#6{%
+  \ifnum\count0=#1 \relax
+  \put(#3,#4){\makebox(0,0){\unitlength1mm\color{#5}%
+    \put(-3,0){\line(1,0){6}}\put(0,-3){\line(0,1){6}}%
+    \def\@tmp{lt}\def\@tmpa{#6}\ifx\@tmp\@tmpa \put(0.25,-0.25){\makebox(0,0)[#6]{\scriptsize #2}}\fi%
+    \def\@tmp{lb}\def\@tmpa{#6}\ifx\@tmp\@tmpa \put(0.25,0.25){\makebox(0,0)[#6]{\scriptsize #2}}\fi%
+    \def\@tmp{rt}\def\@tmpa{#6}\ifx\@tmp\@tmpa \put(-0.25,-0.25){\makebox(0,0)[#6]{\scriptsize #2}}\fi%
+    \def\@tmp{rb}\def\@tmpa{#6}\ifx\@tmp\@tmpa \put(-0.25,0.25){\makebox(0,0)[#6]{\scriptsize #2}}\fi%
+  }}%
+  \fi
+}
+\AddToHook{shipout/foreground}{
+ \setlength{\unitlength}{1pt}%
+ \linethickness{0.125mm}
+ \typeout{\the\mypostok}
+ \put(0,-\pageheight){\the\mypostok}%
+}
+
+\def\MARK#1{\stepcounter{mypos}%
+  \noindent\savepos\lltgpsavepos
+  \edef\@tmp{%
+    \mymarkpos{\arabic{page}}{\arabic{mypos}}%
+      {\NX\strip@pt\NX\dimexpr\lastxpos sp}%
+      {\NX\strip@pt\NX\dimexpr\lastypos sp}%
+      {\NX\strip@pt\NX\dimexpr\lltgplastxpos sp}%
+      {\NX\strip@pt\NX\dimexpr\lltgplastypos sp}{#1}%
+  }\write\@auxout\expandafter{\@tmp}%
+}
+
+\begin{document}
+\maketitle
+
+\section{Motivation}
+\LuaTeX\ has \cs{savepos}, \cs{lastxpos}~and~\cs{lastypos} primitives
+for~obtaining the absolute position on the media%
+\footnote{%
+  These primitives are originally implemented in \pdfTeX,
+  under the name \cs{pdfsavepos}, \cs{pdflastxpos} and \cs{pdflastypos}.
+}. While these primitives are very useful,
+they don't take into account \cs{pdfsave}, \cs{pdfrestore}~and~\cs{pdfsetmatrix}%
+\footnote{%
+  These are the names used in \pdfTeX.
+  We will continue to use them, although \LuaTeX\ renamed them as
+  \cs{pdfextension save} etc.
+},
+which manipulate transformation matrices in a PDF.
+
+Consider the following example:
+\begin{LTXexample}
+\def\matA{\pdfsetmatrix{2 -1 -0.5 1}}
+\def\matB{\pdfsetmatrix{1 1.5 1 -2.5}}
+\MARK{rt}%               (1)
+\pdfsave\rlap{%
+  \matA Trans\MARK{rt}%  (2)
+  \matB formed\MARK{rb}% (3)
+}\pdfrestore
+\vspace*{5\baselineskip}
+\end{LTXexample}
+\cs{savepos} etc.~reports that absolute position (in points) of
+each intersection of the crosses are
+\begin{quote}
+  \makeatletter
+  \def\A#1#2{\ifcsname my_p#1pos_#2\endcsname \lastnamedcs \relax\else 0\fi}
+  (1): $(\A{x}{1}, \A{y}{1})$,
+  (2): $(\A{x}{2}, \A{y}{2})$, 
+  (3): $(\A{x}{3}, \A{y}{3})$
+\end{quote}
+but these are not actual values, obviously.
+
+\medskip
+There is another (obvious) problem. \cs{pdfsave}, \cs{pdfrestore}, \cs{pdfsetmatrix}
+does not work in DVI~mode.
+
+\medskip
+The \Pkg{lltgetpos} package solves two problems we looked above.
+This package requires \LuaTeX, since \cs{latelua} plays a crucial role in the implementation.
+
+\section{Usage}
+\subsection{Loading the package}
+The \Pkg{lltgetpos} package supports plain \LuaTeX\ and \LuaLaTeX.
+\begin{itemize}
+  \item In PDF mode, just 
+  \lstinline+\usepackage{lltgetpos}+ (\LuaLaTeX) or
+  \hbox{\lstinline+\input lltgetpos.sty+} (plain \LuaTeX) is fine.
+  \item In DVI mode, you have to specify the driver.
+  \begin{itemize}
+    \item Currently, two drives are supported: \texttt{xdvipsk}~(default) and \texttt{dvipdfmx}.
+    \item In \LuaLaTeX, the driver can be specified as the package option.
+    \item In plain \LuaTeX, the driver can be specified \emph{before} loading the package, such as
+    \begin{lstlisting}
+\def\lltgpdriver{dvipdfmx}\input lltgetpos.sty
+    \end{lstlisting}
+  \end{itemize}
+\end{itemize}
+
+If the \lstinline+pre_shipout_filter+ callback%
+\footnote{\LaTeX\ (and several other packages) defines this callback.} is not defined,
+\Pkg{lltgetpos} defines this callback and redefines \cs{shipout} to use it.
+Except this, this package does not override any existing commands.
+
+\subsection{Commands}
+\begin{macro}{\lltgpsavepos}
+\begin{macro}{\lltgplastxpos}
+\begin{macro}{\lltgplastypos}
+  Main commands of the package.
+  \cs{lltgpsavepos},~\cs{lltgplastxpos},~\cs{lltgplastypos} correspond to
+  \cs{savepos},~\cs{lastxpos},~\cs{lastypos}, respectively. In other words,
+  \begin{itemize}
+    \item \cs{lltgpsavepos} marks the current absolute position,
+    with the reference point is the lower left corner.
+    This is implemented by \cs{lateluafunction}, so only active in \cs{shipout}.
+    \item \cs{lltgplastxpos}~and~\cs{lltgplastypos} returns the integer representing
+    the $x$, resp.,~$y$ coordinate which is marked by \cs{lltgpsavepos}.
+    The unit is sp (scaled~point, $2^{-16}$\,pt).
+    These commands are defined as \cs{count} registers, so assignments to them do not cause error.
+  \end{itemize}
+\end{macro}
+\end{macro}
+\end{macro}
+
+We have Lua interface for them:
+\begin{lstlisting}
+<node> n = lltgetpos.node_savepos()         -- a node created by \lltgsavepos
+<number> h, <number> v = lltgetpos.getpos() -- the alternative of pdf.getpos()
+<number> h = lltgetpos.gethpos()            -- the alternative of pdf.gethpos()
+<number> v = lltgetpos.getvpos()            -- the alternative of pdf.getvpos()
+\end{lstlisting}
+
+...
+
+\end{document}
+
