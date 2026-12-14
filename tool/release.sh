@@ -28,7 +28,7 @@ rm -rf $PROJECT-orig
 cp -r $PROJECT $PROJECT-orig
 cd $PROJECT
 perl -pi.bak -e "s/\\\$VER\\\$/$VER/g" README.md
-rm -f README.bak
+rm -f README.md.bak
 cd ..
 diff -urN $PROJECT-orig $PROJECT
 tar zpcf $DIR/$PROJECT-$VER.tar.gz $PROJECT
