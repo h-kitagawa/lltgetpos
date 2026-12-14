@@ -3,8 +3,8 @@
  * License: MIT license (See [LICENSE](LICENSE))
  * Repository: https://github.com/h-kitagawa/lltgetpos/
  * Issues: https://github.com/h-kitagawa/lltgetpos/issues
- * Requirements: plain LuaTeX / LuaLaTeX 
- 
+ * Requirements: plain LuaTeX / LuaLaTeX
+
 LuaTeX has `\savepos`, `\lastxpos` and `\lastypos` primitives for obtaining the absolute position on the media<sup>[[1]](#TP1)</sup>.
 Although these primitives are very useful, they don't take into account primitives<sup>[[2]](#TP2)</sup> which manipulate transformation matrices in a PDF.
 
@@ -24,7 +24,7 @@ Just copy `lltgetpos.sty` and `lltgetpos.lua` to your local TeX tree: `$TEXMF/te
 ## Basic usage
 
  * In PDF mode, loading `lltgetpos.sty` by `\usepackage` (LuaLaTeX) or `\input` (plain LuaTeX) suffices.
- * In DVI mode, the `<driver>` specification is needed. 
+ * In DVI mode, the `<driver>` specification is needed.
     * This is done with`\usepackage[<driver>]{lltgetpos}` in LuaLaTeX, and `\def\lltgpdriver{<driver>}\input lltgetpos.sty` in plain LuaTeX.
     * Supported `<driver>`: `dvipdfmx` and `xdvipsk`.
 	* If `<driver>` is not specified, `xdvipsk` will be used.

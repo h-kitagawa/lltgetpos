@@ -149,14 +149,15 @@ do
                 make_whatsit(sid_special, lltgetpos[lltgetpos.driver].restore)
       end
    end
-   local function setmatrix(arg) -- return <node1> (, <node2>)
+   local function setmatrix(spec) -- return <node1> (, <node2>)
       if tex.outputmode==1 then
-         return make_whatsit(sid_matrix, arg), nil
+         return make_whatsit(sid_matrix, spec), nil
       else
-         local tx = {}; for n in gmatch(arg,"%S+") do tx[#tx+1]=tonumber(n) end
+         local tx = {}; 
+         if type(spec)=='string' then for n in gmatch(spec,"%S+") do tx[#tx+1]=tonumber(n) end end
          if (#tx~=4) and not (tx[1] and tx[2] and tx[3] and tx[4]) then return nil end
-         return make_whatsit(sid_latelua, function() update_matrix_from_arg(tx) end ),
-                make_whatsit(sid_special, lltgetpos[lltgetpos.driver].setmatrix(arg, tx))
+         return make_whatsit(sid_latelua, function() update_matrix_from_spec(tx) end ),
+                make_whatsit(sid_special, lltgetpos[lltgetpos.driver].setmatrix(spec, tx))
       end
    end
    lltgetpos.node_save      = save
@@ -174,11 +175,11 @@ do
    end
    local scan_string = token.scan_string
    function lltgetpos.append_node_setmatrix()
-      local n1, n2 = setmatrix(scan_string())
+      local spec = scan_string(); local n1, n2 = setmatrix(spec)
       if n1 then 
          node_write(n1); if n2 then node_write(n2) end
       else
-         message('illigal argument "' .. arg .. '" to \\lltgpsetmatrix, ignored'); return
+         message('illigal argument "' .. spec .. '" to \\lltgpsetmatrix, ignored'); return
       end
    end
 end
@@ -187,14 +188,14 @@ end
 lltgetpos.dvipdfmx = {
    save = "pdf:literal q",
    restore = "pdf:literal Q",
-   setmatrix = function(arg,tx)
-      return 'pdf:literal ' .. arg .. ' 0 0 cm'
+   setmatrix = function(spec,tx)
+      return 'pdf:literal ' .. spec .. ' 0 0 cm'
    end
 }
 lltgetpos.xdvipsk = {
    save = "ps: gsave currentpoint",
    restore = 'ps: currentpoint grestore neg exch neg exch translate translate',
-   setmatrix = function(arg, tx)
+   setmatrix = function(spec, tx)
       return 'ps: currentpoint currentpoint translate [' .. tostring(tx[1])
         .. ' ' .. tostring(-tx[2]) .. ' ' .. tostring(-tx[3]) .. ' ' .. tostring(tx[4])
         .. ' 0 0] concat neg exch neg exch translate'

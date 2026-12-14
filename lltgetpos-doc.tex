@@ -1,7 +1,7 @@
 \documentclass[a4paper]{article}
 \usepackage{luatex85,luatexja}
 \usepackage[margin=20mm,left=40mm]{geometry}
-\usepackage{hyperref,bookmark,xcolor,doc}
+\usepackage{hyperref,bookmark,xcolor,doc,amsmath}
 \definecolor{red}{rgb}{1, 0.16, 0}
 \definecolor{blue}{rgb}{0, 0.25, 1}
 \definecolor{green}{rgb}{.21, .63, .42}
@@ -22,7 +22,7 @@
   morecomment=[l]{\%}, commentstyle=\color{green}
 }
 \usepackage{microtype}
-\usepackage[libertinus]{newtxmath}
+\usepackage{lum-libertinus}
 \usepackage[no-math]{fontspec}
 \setmainfont[Ligatures=TeX]{Libertinus Serif}
 \setsansfont[Scale=MatchLowercase,Ligatures=TeX]{Source Sans 3}
@@ -206,8 +206,9 @@ The following is Lua interface. Here \texttt{n2} is \texttt{nil} in PDF mode.
 \begin{lstlisting}
 <node> n1, <node> n2 = lltgetpos.node_save()      -- nodes by \lltgpsave
 <node> n1, <node> n2 = lltgetpos.node_restore()   -- nodes by \lltgprestore
-<node> n1, <node> n2 = lltgetpos.node_setmatrix(<string> arg) -- nodes by \lltgpsetmatrix
-  -- arg: a string consisting of four decimal numbers separated by spaces
+<node> n1, <node> n2 = lltgetpos.node_setmatrix(<string> mat) -- nodes by \lltgpsetmatrix
+  -- mat: a string consisting of four decimal numbers separated by spaces.
+  -- n1 is nil if mat is malformed.
 \end{lstlisting}
 
 
@@ -227,7 +228,6 @@ current transformation matrix, current absolute position on the media, and the p
   So \cs{lltgpsave} etc.\ appends \emph{two} nodes to the current list,
   one is \cs{latelua} node for stack management and the other is a \cs{special} node specifying the transformation.
 \end{itemize}
-\newpage
 
 \section{Example}
 \begin{itemize}
@@ -264,6 +264,9 @@ current transformation matrix, current absolute position on the media, and the p
   \texttt{\$TEXMF/\penalty0doc/\penalty0pdftex/\penalty0manual/\penalty0pdftex-a.pdf}.
   \bibitem{luatex} \LuaTeX\ development team, \emph{\LuaTeX\ Reference Manual}, \LuaTeX\ 1.24, Dec.~2025.
   \texttt{\$TEXMF/\penalty0doc/\penalty0luatex/\penalty0base/luatex.pdf}.
+  \bibitem{tladvent2611}
+  北川 弘典，「lltgetposパッケージについて」，2026\nobreakdash-12\nobreakdash-11，
+  \url{https://qiita.com/h-kitagawa/items/0411098986d6fb35872e}
 \end{thebibliography}
 \end{document}
 

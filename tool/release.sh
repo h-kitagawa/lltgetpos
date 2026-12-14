@@ -39,6 +39,7 @@ echo "  git push && git tag $VER && git push origin $VER"
 echo
 echo Informations for submitting CTAN: 
 echo "  CONTRIBUTION: lltgetpos"
+echo "  SUMMARY:      \pdfsetmatrix-aware alternative of \savepos primitive"
 echo "  DIRECTORY:    macros/luatex/generic/lltgetpos"
 echo "  LICENSE:      mit (MIT License)"
 echo "  FILE:         $DIR/$PROJECT-$VER.tar.gz"
