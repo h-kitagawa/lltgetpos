@@ -27,7 +27,7 @@ rm -rf $PROJECT/tests $PROJECT/tool
 rm -rf $PROJECT-orig
 cp -r $PROJECT $PROJECT-orig
 cd $PROJECT
-perl -pi.bak -e "s/\\\$VER\\\$/$VER/g" README
+perl -pi.bak -e "s/\\\$VER\\\$/$VER/g" README.md
 rm -f README.bak
 cd ..
 diff -urN $PROJECT-orig $PROJECT
