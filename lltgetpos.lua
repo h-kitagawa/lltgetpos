@@ -28,7 +28,6 @@ local stack_ptr = 1
 init_stack = function()
   local h, v = getpos(); stack_ptr = 1;  cur_stack = stack[1]
   cur_stack[1], cur_stack[2], cur_stack[3], cur_stack[4] = h, v, h, v
-  cur_stack[9], cur_stack[10] = h, v
 end
 calc_pos = function()
    local pdfpos_h, pdfpos_v = getpos()
@@ -41,27 +40,30 @@ update_cur_stack = function()
    cur_stack[1], cur_stack[2], cur_stack[3], cur_stack[4] = calc_pos()
 end
 push_stack = function()
-   update_cur_stack(); cur_stack[9], cur_stack[10] = cur_stack[3], cur_stack[4]
+   update_cur_stack(); local ph, pv = cur_stack[3], cur_stack[4]
    stack_ptr = stack_ptr + 1
    local t = stack[stack_ptr]
    if t then for i,v in ipairs(cur_stack) do t[i]=v end
    else t = fastcopy(cur_stack); stack[stack_ptr] = t end
-   cur_stack = t
+   cur_stack = t; cur_stack[9], cur_stack[10] = ph, pv
 end
 pop_stack = function()
    if stack_ptr>1 then stack_ptr = stack_ptr - 1 end
    cur_stack = stack[stack_ptr]; cur_stack[3], cur_stack[4] = getpos()
 end
-pop_stack_with_check = function()
+pop_stack_with_check = function(n)
+   local old_h, old_v = cur_stack[9], cur_stack[10]
   if stack_ptr==1 then
-     message('\\\\lltgprestore: missing \\lltgpsave'); return
+     message('warning: \\lltgprestore is missing a \\lltgpsave'); message(' ')
+     local n = n.next
+     if n.id==id_whatsit then if n.subtype==sid_special then n.data='' end end
+     return
    else stack_ptr = stack_ptr - 1 end
    cur_stack = stack[stack_ptr]
-   local old_h, old_v = cur_stack[9], cur_stack[10]
-   local new_h, new_v = getpos(); cur_stack[3], cur_stack[4] = new_h, new_v
-   if (new_h~=old_h) or (new_v~=old_v) then 
-     message('warning: misplaced \\lltgprestore by (' .. tostring(new_h-old_h)
-       .. 'sp, ' .. tostring(new_v-old_v) .. 'sp)')
+   local ph, pv = getpos(); cur_stack[3], cur_stack[4] = ph, pv
+   if (ph~=old_h) or (pv~=old_v) then 
+     message('warning: misplaced \\lltgprestore by (' .. tostring(ph-old_h)
+       .. 'sp, ' .. tostring(pv-old_v) .. 'sp)')
      message('')
    end
 end

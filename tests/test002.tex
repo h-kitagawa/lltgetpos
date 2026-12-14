@@ -1,0 +1,17 @@
+\def\DRVx{xdvipsk}
+\ifnum\outputmode=1\relax
+  \toks0{\def\DRV{}\documentclass[]{ltjarticle}}%
+\else\ifx\DRV\DRVx
+  \toks0{\RequirePackage{xdvipsk-support}\documentclass[xdvipsk]{ltjarticle}}%
+\else
+  \toks0{\documentclass[dvipdfmx]{ltjarticle}}%
+\fi\fi
+%\batchmode
+\the\toks0
+\usepackage[\DRV]{lltgetpos}
+
+\pagestyle{empty}
+\oddsidemargin0mm
+\begin{document}
+\lltgprestore \vrule height 1pt depth 10pt width 20pt\lltgpsave
+\end{document}

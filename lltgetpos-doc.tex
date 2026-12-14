@@ -84,18 +84,20 @@
 \begin{document}
 \maketitle
 
+\tableofcontents
+
 \section{Motivation}
 \LuaTeX\ has \cs{savepos}, \cs{lastxpos}~and~\cs{lastypos} primitives
 for~obtaining the absolute position on the media%
 \footnote{%
-  These primitives are originally implemented in \pdfTeX,
+  These primitives are originally implemented in \pdfTeX\cite{pdftex},
   under the name \cs{pdfsavepos}, \cs{pdflastxpos} and \cs{pdflastypos}.
 }. While these primitives are very useful,
 they don't take into account \cs{pdfsave}, \cs{pdfrestore}~and~\cs{pdfsetmatrix}%
 \footnote{%
   These are the names used in \pdfTeX.
   We will continue to use them, although \LuaTeX~0.85 renamed them as
-  \cs{pdfextension\textvisiblespace save} etc.
+  \cs{pdfextension\textvisiblespace save} etc.\cite{luatex}\
   (note that the \href{https://ctan.org/pkg/luatex85}{\Pkg{luatex85}} package provides compatibility definitions).
 },
 which manipulate transformation matrices in a PDF.
@@ -122,14 +124,20 @@ each intersection of the crosses are
 \end{quote}
 but these are not actual values, obviously.
 
+This means that \cs{savepos} is useless in \emph{tategaki} (vertical writing, \cs{tate}) using
+the \href{https://github.com/luatexja/luatexja}{\LuaTeX-ja} package,
+since this is implemented by \cs{pdfsetmatrix} and~so~on.
+
 \medskip
 There is another (obvious) problem. \cs{pdfsave}, \cs{pdfrestore}, \cs{pdfsetmatrix}
 does not work in DVI~mode.
+It also means that \emph{tategaki} by \LuaTeX-ja cannot be used in DVI mode.
 
 \medskip
 The \Pkg{lltgetpos} package solves two problems we looked above.
 This package requires \LuaTeX, since \cs{latelua} plays a crucial role in the implementation.
 
+\newpage
 \section{Usage}
 \subsection{Loading the package}
 The \Pkg{lltgetpos} package supports plain \LuaTeX\ and \LuaLaTeX.
@@ -188,12 +196,8 @@ We have Lua interface for them:
   and the ``emulation'' of \cs{pdfsave} in DVI mode.
   The same applies for \cs{lltgprestore} and \cs{lltgpsetmatrix}.
 
-  In DVI mode, each of these three commands appends two nodes to the current list:
-  \begin{itemize}
-    \item a \cs{latelua} node which manages the stack containing the current position and
-    the current transformation matrix.
-    \item a \cs{special} node which is interpreted by a dviware.
-  \end{itemize}
+  As \cs{pdfsave}~and~\cs{pdfrestore}, commands \cs{lltgpsave}~and~\cs{lltgprestore} must be
+  executed at the exact same \TeX\ position, even in DVI mode.
 \end{macro}
 \end{macro}
 \end{macro}
@@ -206,10 +210,32 @@ The following is Lua interface. Here \texttt{n2} is \texttt{nil} in PDF mode.
   -- arg: a string consisting of four decimal numbers separated by spaces
 \end{lstlisting}
 
-\newpage
-\section{Example}
-\cs{yoko}, \cs{tate}, \cs{dtou} are defined in the \href{https://github.com/luatexja/luatexja}{\LuaTeX-ja} package.
 
+\section{Implementation}
+
+The \Pkg{lltgetpos} manages information about
+current transformation matrix, current absolute position on the media, and the position which \TeX\ thinks
+ (that is, without taking transformation matrix into account) in its own stack.
+\begin{itemize}
+ \item In PDF mode,
+  \cs{pdfsave}, \cs{pdfrestore}~and~\cs{pdfsetmatrix} create whatsit nodes for their purpose.
+  The \Pkg{lltgetpos} package uses \lstinline+pre_shipout_filter+ callback
+  to search these nodes and to inject \cs{latelua} nodes for stack management.
+  
+ \item In DVI mode, \cs{special} nodes are used for transformation,
+  and the package does not search (and inspect) nodes for it.
+  So \cs{lltgpsave} etc.\ appends \emph{two} nodes to the current list,
+  one is \cs{latelua} node for stack management and the other is a \cs{special} node specifying the transformation.
+\end{itemize}
+\newpage
+
+\section{Example}
+\begin{itemize}
+ \item \cs{yoko}, \cs{tate}, \cs{dtou} are defined in the
+  \href{https://github.com/luatexja/luatexja}{\LuaTeX-ja} package.
+ \item Blue crosses mark positions which are reported by \cs{lltgpsavepos}~etc.
+ \item Red crosses mark positions which are reported by primitives \cs{savepos}~etc.
+\end{itemize}
 \begin{LTXexample}[pos=b,width=\textwidth]
 \fboxsep=0pt \fboxrule=0.125mm \large
 \def\myfbox#1{\fcolorbox{green}{white}{#1}}
@@ -233,7 +259,11 @@ The following is Lua interface. Here \texttt{n2} is \texttt{nil} in PDF mode.
 \MARK{rb}CDEF\MARK{rb}
 \end{LTXexample}
 
-\section{Implementation}
-
+\begin{thebibliography}{9}
+  \bibitem{pdftex} Hàn~Thê~Thành and others, \emph{The \pdfTeX\ user manual}, \pdfTeX\ 1.40.29, Feb.~2026.
+  \texttt{\$TEXMF/\penalty0doc/\penalty0pdftex/\penalty0manual/\penalty0pdftex-a.pdf}.
+  \bibitem{luatex} \LuaTeX\ development team, \emph{\LuaTeX\ Reference Manual}, \LuaTeX\ 1.24, Dec.~2025.
+  \texttt{\$TEXMF/\penalty0doc/\penalty0luatex/\penalty0base/luatex.pdf}.
+\end{thebibliography}
 \end{document}
 
