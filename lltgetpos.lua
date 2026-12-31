@@ -98,7 +98,7 @@ inject_latelua = function(head)
    for n, _, _, list in traverse_list(head) do
       if list then inject_latelua(n.list) end
    end
-   return head
+   return true
 end
 ltb.declare_callback_rule('pre_shipout_filter', 'lltgetpos.main', 'after', 'ltj.direction')
 ltb.add_to_callback('pre_shipout_filter', 
@@ -108,9 +108,9 @@ ltb.add_to_callback('pre_shipout_filter',
          if head then
             n.head = insert_after(head, head, make_whatsit(sid_latelua, init_stack))
             return inject_latelua(n)
-         else return n
         end
       end
+      return true
    end,
    'lltgetpos.main', 10000)
 end
