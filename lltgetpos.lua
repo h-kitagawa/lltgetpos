@@ -156,7 +156,7 @@ do
          local tx = {}; 
          if type(spec)=='string' then for n in gmatch(spec,"%S+") do tx[#tx+1]=tonumber(n) end end
          if (#tx~=4) and not (tx[1] and tx[2] and tx[3] and tx[4]) then return nil end
-         return make_whatsit(sid_latelua, function() update_matrix_from_spec(tx) end ),
+         return make_whatsit(sid_latelua, function() update_matrix_from_arg(tx) end ),
                 make_whatsit(sid_special, lltgetpos[lltgetpos.driver].setmatrix(spec, tx))
       end
    end
